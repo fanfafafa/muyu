@@ -85,10 +85,18 @@
       cursor: pointer;
       position: relative;
       transition: transform 0.05s;
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
     }
 
     .muyu:active {
       transform: scale(0.96);
+    }
+
+    .muyu:focus-visible {
+      outline: none;
+      box-shadow: none;
     }
 
     .muyu.hit {
