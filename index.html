@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>电子木鱼</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #1a1a2e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    /* 顶部标题 */
+    .title {
+      color: #c9a96e;
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px rgba(201,169,110,0.3);
+    }
+
+    /* 计数器 */
+    .counter-wrap {
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    .counter {
+      font-size: 4rem;
+      font-weight: 700;
+      color: #ffd700;
+      text-shadow: 0 0 30px rgba(255,215,0,0.5);
+      transition: transform 0.1s;
+    }
+
+    .counter.pop {
+      transform: scale(1.2);
+    }
+
+    .counter-label {
+      color: #8a8a8a;
+      font-size: 0.9rem;
+      margin-top: 4px;
+      letter-spacing: 2px;
+    }
+
+    /* 功德文字 */
+    .merit-text {
+      height: 28px;
+      color: #c9a96e;
+      font-size: 1rem;
+      margin-bottom: 20px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      letter-spacing: 2px;
+    }
+
+    .merit-text.show {
+      opacity: 1;
+    }
+
+    /* 木鱼容器 */
+    .muyu-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 木鱼主体 */
+    .muyu {
+      width: 200px;
+      height: 220px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.05s;
+    }
+
+    .muyu:active {
+      transform: scale(0.96);
+    }
+
+    .muyu.hit {
+      animation: muyuHit 0.15s ease-out;
+    }
+
+    @keyframes muyuHit {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(0.94) rotate(-3deg); }
+      60% { transform: scale(1.02) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    /* 木鱼 SVG 样式 */
+    .muyu-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 涟漪效果 */
+    .ripple {
+      position: absolute;
+      border: 2px solid rgba(255, 215, 0, 0.6);
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      pointer-events: none;
+      animation: rippleAnim 0.6s ease-out forwards;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes rippleAnim {
+      0% { width: 60px; height: 60px; opacity: 1; }
+      100% { width: 250px; height: 250px; opacity: 0; }
+    }
+
+    /* 飘字效果 */
+    .float-text {
+      position: fixed;
+      color: #ffd700;
+      font-size: 1.4rem;
+      font-weight: 700;
+      pointer-events: none;
+      animation: floatUp 1.2s ease-out forwards;
+      z-index: 100;
+      text-shadow: 0 0 10px rgba(255,215,0,0.5);
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-80px) scale(1.5); }
+    }
+
+    /* 底部提示 */
+    .hint {
+      position: fixed;
+      bottom: 30px;
+      color: #444;
+      font-size: 0.75rem;
+      letter-spacing: 1px;
+    }
+
+    /* 重置按钮 */
+    .reset-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #666;
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255,255,255,0.15);
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title">电子木鱼</div>
+
+  <div class="counter-wrap">
+    <div class="counter" id="counter">0</div>
+    <div class="counter-label">累计功德</div>
+  </div>
+
+  <div class="merit-text" id="meritText">功德+1</div>
+
+  <div class="muyu-container" id="muyuContainer">
+    <div class="muyu" id="muyu">
+      <svg class="muyu-svg" viewBox="0 0 200 230" xmlns="http://www.w3.org/2000/svg">
+        <!-- 木鱼身体 -->
+        <defs>
+          <radialGradient id="muyuGrad" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#d4956a"/>
+            <stop offset="40%" stop-color="#a0522d"/>
+            <stop offset="80%" stop-color="#6b3a1f"/>
+            <stop offset="100%" stop-color="#3d1f0a"/>
+          </radialGradient>
+          <radialGradient id="highlightGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.15)"/>
+            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+          </radialGradient>
+        </defs>
+
+        <!-- 主体椭圆 -->
+        <ellipse cx="100" cy="145" rx="88" ry="78" fill="url(#muyuGrad)" stroke="#2d1508" stroke-width="2"/>
+
+        <!-- 木纹（竖线） -->
+        <line x1="60" y1="75" x2="55" y2="215" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+        <line x1="80" y1="68" x2="72" y2="218" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>
+        <line x1="120" y1="68" x2="128" y2="218" stroke="rgba(0,0,0,0.1)" stroke-width="1"/>
+        <line x1="140" y1="75" x2="145" y2="215" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+
+        <!-- 木鱼头（敲击面） -->
+        <ellipse cx="100" cy="72" rx="50" ry="38" fill="url(#muyuGrad)" stroke="#2d1508" stroke-width="2"/>
+        <!-- 高光 -->
+        <ellipse cx="80" cy="55" rx="18" ry="12" fill="rgba(255,255,255,0.1)"/>
+
+        <!-- 法印（中间的方块） -->
+        <rect x="82" y="58" width="36" height="28" rx="4" ry="4"
+              fill="#4a2c10" stroke="#2d1508" stroke-width="1.5"/>
+        <rect x="86" y="62" width="28" height="20" rx="2"
+              fill="none" stroke="#c9a96e" stroke-width="0.8" opacity="0.5"/>
+        <!-- 法印图案 "卍" -->
+        <text x="100" y="78" text-anchor="middle" font-size="14"
+              fill="#c9a96e" opacity="0.7" font-family="serif">卍</text>
+
+        <!-- 木鱼锤 -->
+        <g id="hammer" style="transform-origin: 155px 30px; transition: transform 0.1s;">
+          <!-- 锤柄 -->
+          <rect x="150" y="20" width="10" height="80" rx="5"
+                fill="linear-gradient(#8B4513, #5c2d0e)"
+                stroke="#3d1f0a" stroke-width="1"/>
+          <!-- 锤头 -->
+          <ellipse cx="155" cy="18" rx="18" ry="14"
+                   fill="url(#muyuGrad)" stroke="#2d1508" stroke-width="1.5"/>
+          <!-- 锤头高光 -->
+          <ellipse cx="148" cy="12" rx="6" ry="4"
+                   fill="rgba(255,255,255,0.12)"/>
+        </g>
+
+        <!-- 敲击时的光芒 -->
+        <circle cx="100" cy="72" r="55" fill="url(#highlightGrad)" opacity="0" id="glowCircle"/>
+      </svg>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="resetBtn">重置</button>
+  <div class="hint">点击木鱼 · 积累功德</div>
+
+  <!-- AudioContext 需要用户交互后才能播放，音频用 Web Audio API 生成 -->
+  <script>
+    // ---------- 数据 ----------
+    const STORAGE_KEY = 'muyu_count';
+    let count = parseInt(localStorage.getItem(STORAGE_KEY) || '0');
+    const counterEl = document.getElementById('counter');
+    const meritTextEl = document.getElementById('meritText');
+    const muyuEl = document.getElementById('muyu');
+    const muyuContainer = document.getElementById('muyuContainer');
+    const resetBtn = document.getElementById('resetBtn');
+    const glowCircle = document.getElementById('glowCircle');
+    const hammer = document.getElementById('hammer');
+
+    // 功德文字池
+    const meritTexts = [
+      '功德+1', '善哉善哉', '阿弥陀佛', '福报+1', '功德无量',
+      '功德+1', '心诚则灵', '阿弥陀佛', '善莫大焉', '福报+1',
+      '功德+1', '种善因得善果', '阿弥陀佛', '功德圆满', '福报+1'
+    ];
+
+    counterEl.textContent = count.toLocaleString();
+
+    // ---------- 音频（Web Audio API 合成木鱼声） ----------
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playMuyuSound() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+
+        // 木鱼声音 = 短促的低频敲击 + 衰减的谐波
+        const fundamental = 180; // 基频 Hz
+        const durations = [0.5, 0.3, 0.2]; // 3个谐波
+
+        durations.forEach((dur, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+
+          // 频率衰减（每次敲击频率略微下降，模拟真实木鱼）
+          osc.frequency.setValueAtTime(fundamental * (1 + i * 0.5), now);
+          osc.frequency.exponentialRampToValueAtTime(
+            fundamental * (0.5 + i * 0.3), now + dur
+          );
+          osc.type = 'sine';
+
+          // 音量包络
+          const vol = 0.35 / (i + 1);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          // 低通滤波（让声音更厚实）
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(800, now);
+          filter.frequency.exponentialRampToValueAtTime(200, now + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+
+        // 添加一点噪声模拟敲击质感
+        const bufferSize = ctx.sampleRate * 0.05;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.1));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.08, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        noiseFilter.frequency.value = 600;
+        noise.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+      } catch (e) {
+        // 音频失败静默忽略，不影响功能
+      }
+    }
+
+    // ---------- 敲击交互 ----------
+    let isAnimating = false;
+
+    function hit() {
+      if (isAnimating) return;
+      isAnimating = true;
+
+      count++;
+      localStorage.setItem(STORAGE_KEY, count);
+      counterEl.textContent = count.toLocaleString();
+
+      // 数字弹跳
+      counterEl.classList.add('pop');
+      setTimeout(() => counterEl.classList.remove('pop'), 100);
+
+      // 木鱼动画
+      muyuEl.classList.add('hit');
+      setTimeout(() => {
+        muyuEl.classList.remove('hit');
+        isAnimating = false;
+      }, 150);
+
+      // 锤子动画（简化版旋转）
+      if (hammer) {
+        hammer.style.transform = 'rotate(-25deg)';
+        setTimeout(() => { hammer.style.transform = ''; }, 120);
+      }
+
+      // 发光效果
+      if (glowCircle) {
+        glowCircle.style.opacity = '1';
+        setTimeout(() => { glowCircle.style.opacity = '0'; }, 200);
+      }
+
+      // 功德文字
+      const text = meritTexts[Math.floor(Math.random() * meritTexts.length)];
+      meritTextEl.textContent = text;
+      meritTextEl.classList.add('show');
+      setTimeout(() => meritTextEl.classList.remove('show'), 800);
+
+      // 涟漪
+      createRipple();
+
+      // 飘字
+      createFloatText();
+
+      // 声音
+      playMuyuSound();
+    }
+
+    function createRipple() {
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple';
+      muyuContainer.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    }
+
+    function createFloatText() {
+      const texts = ['🙏', '✨', '💫', '🙏', '✨'];
+      const el = document.createElement('div');
+      el.className = 'float-text';
+      el.textContent = texts[Math.floor(Math.random() * texts.length)];
+
+      // 随机位置
+      const rect = muyuEl.getBoundingClientRect();
+      const offsetX = (Math.random() - 0.5) * 80;
+      el.style.left = (rect.left + rect.width / 2 + offsetX) + 'px';
+      el.style.top = (rect.top + 20) + 'px';
+
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    // 点击 / 触摸
+    muyuEl.addEventListener('click', hit);
+    muyuEl.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      hit();
+    }, { passive: false });
+
+    // 重置
+    resetBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm('确定要重置功德计数器吗？')) {
+        count = 0;
+        localStorage.removeItem(STORAGE_KEY);
+        counterEl.textContent = '0';
+      }
+    });
+
+    // 阻止双击缩放
+    document.addEventListener('dblclick', (e) => e.preventDefault());
+  </script>
+</body>
+</html>
